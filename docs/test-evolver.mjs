@@ -133,6 +133,14 @@ for(const p of EVOLVER_PRESETS)for(const id of p.benchmarks){
   const mode=scoringMode(nano,opponents.map(o=>o.source),{mode:'screen'});
   assert.equal(mode.rounds,8);assert.equal(mode.slices,1);assert.deepEqual(mode.judge,{exact:true,rounds:142});
   const big=scoringMode({...nano,coreSize:8000,maxLength:100,distance:100},[],{mode:'screen'});assert(!big.judge&&!big.exact,'too many placements: plain sampled');
+  // Tiny screens by default (its preset); exact would be all 1,522 placements per opponent.
+  const tinyPreset=EVOLVER_PRESETS.find(p=>p.id==='tiny');assert.equal(tinyPreset.defaults.scoring,'screen');
+  const tinyMode=scoringMode(tiny,[],{mode:tinyPreset.defaults.scoring});assert.equal(tinyMode.rounds,8);assert.deepEqual(tinyMode.judge,{exact:true,rounds:1522});
+  // Opponents with P-space: matches of at least 100 rounds (one match when fewer), never slices of 8.
+  const ps=';redcode\nldp.ab #0, #1\nstp.ab #1, #0\njmp -2\nend\n';
+  for(const [r,slices] of [[40,1],[100,1],[250,2],[2000,20]]){const m=scoringMode(tiny,[ps],{rounds:r});assert(!m.exact&&!m.judge,'P-space: sampled');assert.equal(m.slices,slices,`${r} rounds`);assert(Math.ceil(r/m.slices)>=Math.min(r,100));}
+  assert.equal(scoringMode(tiny,[ps],{mode:'screen',rounds:40}).slices,1,'screening does not apply with P-space either');
+  assert.equal(scoringMode({...nano,coreSize:8000,maxLength:100,distance:100},['mov 0, 1\n'],{rounds:40}).slices,undefined,'without P-space the Evaluator\'s own slices');
   const screen=new Evaluator({config:nano,opponents,seed:'s'});screen.setMode(mode);
   const judge=new Evaluator({config:nano,opponents});judge.setMode(mode.judge);
   const s=new Evolution({evaluator:screen,judge,config:nano,params:{population:24},seed:'test'});

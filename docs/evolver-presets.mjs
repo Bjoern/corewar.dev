@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Settings presets of the warrior evolver, each with the benchmarks it challenges (catalog ids
-// from warriors_public/, first one the default) and run defaults that suit the core size.
+// from warriors_public/, first one the default) and run defaults that suit the core size
+// (scoring: the Scoring choice, 'auto' when not given).
 const COMMON={rules88:false,noPspace:false,formula:'(W*W-1)/S'};
 export const EVOLVER_PRESETS=[
  {id:'nano',title:'Nano hill',note:'core 80 · 80 processes · 800 cycles · length 5 · distance 5',
@@ -8,7 +9,10 @@ export const EVOLVER_PRESETS=[
   benchmarks:['public-nanobm07/suite.benchmark.json'],defaults:{population:100,generations:3000,rounds:142}},
  {id:'tiny',title:'Tiny hill',note:'core 800 · 800 processes · 8,000 cycles · length 20 · distance 20',
   config:{...COMMON,coreSize:800,cycles:8000,tasks:800,maxLength:20,distance:20,pspace:50},
-  benchmarks:['public-tinybm04/suite.benchmark.json','public-tinybm02/suite.benchmark.json','public-tinyfran/suite.benchmark.json'],defaults:{population:80,generations:150,rounds:100}},
+  // Exact scores are possible on tiny (1,522 placements per opponent) but cost ~45k rounds per warrior;
+  // screened scoring (8 per opponent, leaders rescored) gives ~100 times the generations, and tiny runs
+  // keep gaining for thousands of them (corewar-rl LEARNINGS.md).
+  benchmarks:['public-tinybm04/suite.benchmark.json','public-tinybm02/suite.benchmark.json','public-tinyfran/suite.benchmark.json'],defaults:{population:80,generations:3000,rounds:100,scoring:'screen'}},
  {id:'94',title:'Standard ’94 hill',note:'core 8000 · 8000 processes · 80,000 cycles · length 100 · distance 100',
   config:{...COMMON,coreSize:8000,cycles:80000,tasks:8000,maxLength:100,distance:100,pspace:500},
   benchmarks:['public-wilkies/suite.benchmark.json','public-wilfiz/suite.benchmark.json','public-ssr5bm/suite.benchmark.json','public-94top50/suite.benchmark.json','public-psptop50/suite.benchmark.json'],defaults:{population:60,generations:100,rounds:40}},

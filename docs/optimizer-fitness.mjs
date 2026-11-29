@@ -6,7 +6,9 @@
 //           legal position with both starting orders once. No noise.
 //  sampled: the rounds split into slices with seeded placements. All candidates of one epoch
 //           share the seeds (common random numbers); racing drops a candidate after a slice
-//           when it is more than z standard errors behind the score it has to beat.
+//           when it is more than z standard errors behind the score it has to beat. Each slice is
+//           a match of its own, and P-space keeps state only within a match, so against
+//           opponents that use P-space a slice is at least PSPACE_MATCH_ROUNDS rounds long.
 import {Engine,settings} from './engine.mjs';
 import {ExmarsRunner,exmarsBlocker,ENGINE_NAMES} from './exmars.mjs';
 import {numericPosition} from './tournament-plan.mjs';
@@ -17,6 +19,13 @@ export const SCORING_DEFAULTS={rounds:250,slices:5,z:3,exactLimit:2000,reseedEve
 export const matchConfig=config=>({coreSize:config.coreSize,cycles:config.cycles,tasks:config.tasks,maxLength:config.maxLength,distance:config.distance,pspace:config.pspace,rules88:config.rules88,noPspace:config.noPspace,formula:config.formula||'(W*W-1)/S'});
 const PSPACE_RE=/^[^;]*\b(ldp|stp)\b/im;
 export const usesPspace=source=>PSPACE_RE.test(source);
+// A warrior that uses P-space changes strategy during a match (it learns from the rounds before),
+// so short matches only see its opening: on the LP hill, 8-round matches rated papers about 13
+// points too high against the P-space users of the top 50 (corewar-rl LEARNINGS.md). Sampled
+// scoring against such opponents plays matches of at least this many rounds, or all the rounds
+// as one match when there are fewer.
+export const PSPACE_MATCH_ROUNDS=100;
+export const pspaceSlices=rounds=>Math.max(1,Math.floor(rounds/PSPACE_MATCH_ROUNDS));
 
 // One match, run to the end: {wins, ties, losses, engine} of the first warrior, or {error}.
 // exMARS runs it when it gives pMARS's result (exmars.mjs), with one fighter per worker that keeps
@@ -116,7 +125,11 @@ export function scoringMode(config,sources,options={}){
   return {exact:false,rounds:k,slices:1,judge:{exact:true,rounds},why:`screened: ${k} random placements per opponent for selection, the leaders scored again each generation, exact (all ${rounds} placements) for the best`};
  }
  if(rounds<=o.exactLimit&&!pspace)return {exact:true,rounds,why:`exact: all ${rounds} placements per opponent`};
- return {exact:false,rounds:o.rounds,why:pspace?'sampled: P-space instructions keep state between rounds':`sampled: ${rounds} placements per opponent is more than ${o.exactLimit}`};
+ if(pspace){
+  const slices=pspaceSlices(o.rounds),per=Math.ceil(o.rounds/slices);
+  return {exact:false,rounds:o.rounds,slices,why:`sampled: P-space instructions keep state between rounds, so ${slices===1?`one match of ${per} rounds`:`${slices} matches of ${per} rounds`} per opponent`};
+ }
+ return {exact:false,rounds:o.rounds,why:`sampled: ${rounds} placements per opponent is more than ${o.exactLimit}`};
 }
 
 // runBatch(job, token) -> Promise<[{wins,ties,losses}|{error}]>: one candidate against a list of
