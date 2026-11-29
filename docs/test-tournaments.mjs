@@ -54,11 +54,20 @@ try {
  const paused=await exportRun();assert.equal(paused.results.length,1);
  await page.locator('#tournamentPause').click();await complete();
  await page.locator('#tournamentRounds').fill('100000');await page.locator('#tournamentStart').click();await page.locator('#tournamentCancel').click();assert.match(await status.textContent(),/^Cancelled/);
- // Invalid source must fail clearly and leave controls usable.
+ // A warrior that does not assemble is left out with a warning; the others still fight.
  await page.locator('#warriorFiles').setInputFiles({name:'bad.red',mimeType:'text/plain',buffer:Buffer.from('invalid opcode')});
  await page.waitForFunction(()=>document.querySelectorAll('.include-warrior').length===4);
- await page.locator('#tournamentRounds').fill('1');await page.locator('#tournamentStart').click();
- await page.waitForFunction(()=>document.querySelector('#tournamentStart').disabled===false && document.querySelector('#tournamentStatus').textContent.includes('no instructions'));
+ await page.locator('#tournamentRounds').fill('1');await page.locator('#tournamentStart').click();await complete();
+ const exclusions=page.locator('#tournamentExclusions');assert(await exclusions.isVisible());
+ const warning=await exclusions.textContent();assert.match(warning,/1 warrior left out of this tournament/);assert.match(warning,/Warrior 4: /);assert.match(warning,/no instructions/);
+ const leftOut=await exportRun();assert.equal(leftOut.excluded.length,1);assert.equal(leftOut.standings.length,3);assert.equal(leftOut.results.length,3,'the three pairs without it');
+ assert.equal(leftOut.skipped.length,3,'its three matchups skipped');
+ assert(!(await page.locator('#tournamentExportKoen').isDisabled()),'the score matrix of the three that fought');
+ // A melee is fought again without it.
+ await page.locator('#mode-melee').click();await page.locator('#tournamentStart').click();await complete();
+ assert.match(await exclusions.textContent(),/left out of this melee.*fought without it/);
+ const melee=await exportRun();assert.equal(melee.results.length,1);assert.equal(melee.results[0].warriors.length,3);assert.equal(melee.standings.length,3);
+ await page.locator('#mode-round-robin').click();
  assert.deepEqual(errors,[]);
  await page.locator('.remove-warrior').last().click();
  await page.locator('#tournamentRounds').fill('5');await page.locator('#tournamentStart').click();await complete();

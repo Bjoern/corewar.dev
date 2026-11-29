@@ -181,12 +181,16 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
   for(const result of run.results){const job=run.plan.jobs[result.id];if(job.kind==='self'||job.kind==='hill')continue;result.warriors.forEach((w,i)=>{const row=totals.find(t=>t.id===job.warriors[i].id);if(!row)return;for(const key of ['wins','ties','losses','score'])row[key]+=w[key];row.rounds+=result.completed;});}
   return totals;
  }
- // Koenigstuhl score matrix of a complete round robin, or null.
+ // The entrants that fought: all but the ones left out because they did not assemble.
+ const fought=()=>run.plan.entrants.filter(w=>!run.excluded.some(e=>e.source===w.source));
+ // Koenigstuhl score matrix of a complete round robin (of the entrants that fought, in their order), or null.
  function scoreMatrix(){
-  if(!run||run.state!=='complete'||run.plan.mode!=='round-robin'||run.excluded.length)return null;
-  const index=new Map(run.plan.entrants.map((w,i)=>[w.id,i])),n=index.size,v=Array.from({length:n},()=>Array(n).fill(0));
+  if(!run||run.state!=='complete'||run.plan.mode!=='round-robin')return null;
+  const index=new Map(fought().map((w,i)=>[w.id,i])),n=index.size,v=Array.from({length:n},()=>Array(n).fill(0));
+  if(!n)return null;
   for(const result of run.results){
    const [a,b]=run.plan.jobs[result.id].warriors.map(w=>index.get(w.id)),[x,y]=result.warriors;
+   if(a===undefined||b===undefined)continue;
    v[a][b]=koenScore(x.wins,x.ties,result.completed);if(a!==b)v[b][a]=koenScore(y.wins,y.ties,result.completed);
   }
   return v;
@@ -235,14 +239,16 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
   if(run?.plan.pushoff){const result=benchmarkResult();$('pushoffResults').hidden=!result;if(result)renderBenchmarkPushoff(result);return;}
   const result=run?.plan.mode==='round-robin'&&$('tournamentRanking').value!=='average'?pushoffResult():null;
   $('pushoffResults').hidden=!result;if(!result)return;
-  const {columns,label}=rankings[result.variant],names=run.plan.entrants.map(w=>w.name),diverse=result.variant!=='sequential';
+  // The matrix holds the entrants that fought; colours stay those of their place among all entrants.
+  const list=fought(),place=list.map(w=>run.plan.entrants.findIndex(e=>e.id===w.id));
+  const {columns,label}=rankings[result.variant],names=list.map(w=>w.name),diverse=result.variant!=='sequential';
   $('pushoffTitle').textContent=label;
   $('pushoffHead').replaceChildren(...['#','Warrior',...columns,...(diverse?['Nearest']:[]),'Removed'].map(text=>{const th=document.createElement('th');th.textContent=text;return th;}));
   const steps=[...result.steps].reverse();
   $('pushoffStandings').replaceChildren(...steps.map((step,place)=>{
    const tr=document.createElement('tr');
    for(const [value,cls] of [[place+1,'place'],[names[step.removed]],...columns.map((_,i)=>[step.values[i]===undefined?'—':step.values[i].toFixed(3)]),...(diverse?[[step.nearest===undefined?'—':names[step.nearest]]]:[]),[step.size>1?`at ${step.size}`:'—']]){const td=document.createElement('td');td.textContent=value;if(cls)td.className=cls;tr.append(td);}
-   tr.children[1].style.color=entrantColor(step.removed);return tr;
+   tr.children[1].style.color=entrantColor(place[step.removed]);return tr;
   }));
   $('pushoffLog').textContent=logLines(result.steps,names,diverse);
  }
@@ -265,7 +271,8 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
   $('tournamentStatus').textContent=run.error||`${run.restored?`${state} · past run of ${when(run.restored.savedAt)}`:state} · ${completed} / ${run.plan.jobs.length} matchups · ${active} active${run.skipped.length?` · ${run.skipped.length} matchups skipped`:""} · ${duration(elapsed())}${engineNote(run.results)}`;
   const exclusions=$('tournamentExclusions');exclusions.hidden=!run.excluded.length;
   exclusions.replaceChildren();
-  if(run.excluded.length){const title=document.createElement('strong');title.textContent=`${run.excluded.length} warrior(s) excluded from this benchmark`;exclusions.append(title);
+  if(run.excluded.length){const title=document.createElement('strong');const n=run.excluded.length;
+   title.textContent=`${n} warrior${n===1?'':'s'} left out of this ${run.plan.mode==='benchmark'?'benchmark':run.plan.mode==='melee'?'melee':'tournament'}: ${n===1?'it does':'they do'} not assemble with these match settings${run.plan.mode==='melee'?', so the melee was fought without '+(n===1?'it':'them'):', so '+(n===1?'its':'their')+' matchups were skipped'}`;exclusions.append(title);
    const list=document.createElement('ul');for(const entry of run.excluded){const li=document.createElement('li');li.textContent=`${entry.name}: ${entry.reason}`;list.append(li);}exclusions.append(list);}
   const rows=resultRows();
   if(!run.restored)chart.add(completed,rows.map(r=>r.rounds?r.score*100/r.rounds:0)); // a past run brings its chart
@@ -419,13 +426,19 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
      if(!workers.includes(slot)||data.id!==slot.job)return;
      clearTimeout(slot.timer);
      if(data.type==='started')return;
-     if(data.type==='error'&&run.plan.mode==='benchmark'&&Number.isInteger(data.assemblyWarrior)){
-      const warrior=run.plan.jobs[data.id].warriors[data.assemblyWarrior];
-      if(!run.excluded.some(e=>e.source===warrior.source)){
+     // A warrior that does not assemble is left out of the run (listed with pMARS's message), in every
+     // mode: its matchups are skipped, and a melee is fought again without it.
+     if(data.type==='error'&&Number.isInteger(data.assemblyWarrior)){
+      const job=run.plan.jobs[data.id],warrior=job.warriors[data.assemblyWarrior],out=w=>w.source===warrior.source;
+      if(!run.excluded.some(out)){
        run.excluded.push({...warrior,reason:[data.message,data.diagnostics.trim()].filter(Boolean).join(' — ')});
        chart.clear(); // The remaining series must not inherit another entrant's history.
       }
-      for(const job of run.plan.jobs)if(job.warriors.some(w=>w.source===warrior.source)&&!run.skipped.includes(job.id))run.skipped.push(job.id);
+      const rest=job.warriors.filter(w=>!out(w));
+      if(run.plan.mode==='melee'&&rest.length){
+       run.plan.jobs[data.id]={...job,warriors:rest,config:{...job.config,warriors:rest.length}};
+       run.next=Math.min(run.next,data.id);
+      }else for(const j of run.plan.jobs)if(j.warriors.some(out)&&!run.skipped.includes(j.id))run.skipped.push(j.id);
       slot.job=null;dispatch(slot);settle();return;
      }
      if(run.skipped.includes(data.id)){slot.job=null;dispatch(slot);settle();return;}
@@ -595,7 +608,7 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
  $('tournamentExportKoen').onclick=()=>{
   const v=scoreMatrix();if(!v)return;
   const format=run.plan.jobs[0]?.config.rules88?'88':'94';
-  const {dat,scores}=writeKoenigstuhl(run.plan.entrants.map(w=>({name:w.name,author:authorOf(w.source),file:w.file,format})),v);
+  const {dat,scores}=writeKoenigstuhl(fought().map(w=>({name:w.name,author:authorOf(w.source),file:w.file,format})),v);
   download(storeZip([['hill32.dat',dat],['hill32.scores',scores]]),'corewar-scores.zip');
  };
  $('tournamentRanking').addEventListener('change',()=>{refresh();if(run&&!run.plan.pushoff)render();});
