@@ -61,3 +61,14 @@ Remove the `ExitStatus` branch and the memory limit in exMARS
 (`WebAssembly.RuntimeError`, the instance's state is unknown then), update
 `wasm/README.md`, cut a release (`wasm/release.py`), and vendor it here
 (`exmars-lock.json`).
+
+## Hide the public email address in the GitHub repo
+
+Most commits on GitHub carry a personal email address as author (only a few use
+the `users.noreply.github.com` address). Turn on
+"Keep my email addresses private" (and "Block command line pushes that expose
+my email") in GitHub's email settings, set `user.email` for this repo to the
+`<id>+<user>@users.noreply.github.com` address, and check whether any email
+address appears in tracked files (README, licence, package metadata, docs
+pages). Rewriting existing history to remove it is optional and breaks clones,
+so weigh it before doing it.
