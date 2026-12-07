@@ -1,6 +1,6 @@
 ;redcode-lp
 ;author Roy van Rijn
-;name 100%% Evil 
+;name 100%% Evil
 ;strategy Warrior made for a fast IRC-Tournament
 ;strategy Made a bit nicer with a scanner pspaced to it, and a qscan
 ;strategy ---
