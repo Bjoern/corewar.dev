@@ -51,13 +51,18 @@ RENAMED = "RENAMED"
 class Names:
     """Stored file names for one hill's warriors, distinct even where case is ignored."""
 
-    def __init__(self):
+    def __init__(self, previous=None):
         self.stored = {}  # original name -> stored name
-        self.taken = set()  # stored names, lowercased
+        # Warriors keep the stored name of the previous snapshot, whatever order they are placed in.
+        self.previous = dict(previous or {})
+        self.taken = {name.lower() for name in self.previous.values()}  # stored names, lowercased
 
     def place(self, original):
         if original in self.stored:
             return self.stored[original]
+        if original in self.previous:
+            self.stored[original] = self.previous[original]
+            return self.previous[original]
         path = PurePosixPath(original)
         name, n = original, 2
         while name.lower() in self.taken:
@@ -193,7 +198,7 @@ def download(name, urls, dest, today, full=False):
         renamed = read_renamed(target)
         # Original name -> file in the previous snapshot.
         have = {renamed.get(p.name, p.name): p for p in previous.iterdir() if p.is_file()} if previous.is_dir() else {}
-        names = Names()
+        names = Names({original: path.name for original, path in have.items()})
         new = [file for file in ranked if file not in have]
         # The rankings list every warrior, so a known hill only needs its new warriors. The archive
         # is used for new hills, many new warriors, or --full (which also picks up edited warriors).
@@ -215,13 +220,26 @@ def download(name, urls, dest, today, full=False):
                 print(f"{name}: no longer ranked, kept until the next --full run: {', '.join(dropped)}")
         # Archives occasionally lag behind the rankings; fetch ranked warriors still missing one by one.
         fetched = []
+        kept = []
         for file, url in ranked.items():
             if file not in names.stored:
-                (hill / names.place(file)).write_bytes(fetch(url))
+                try:
+                    data = fetch(url)
+                except HTTPError as error:
+                    # A ranking can outlive its file (Odd's Salamander.red); keep the copy we have.
+                    # Without one the hill fails, since every ranked warrior needs a file.
+                    if error.code != 404 or file not in have:
+                        raise
+                    shutil.copy2(have[file], hill / names.place(file))
+                    kept.append(file)
+                    continue
+                (hill / names.place(file)).write_bytes(data)
                 fetched.append(file)
         if fetched:
             shown = ", ".join(fetched[:10]) + (f" and {len(fetched) - 10} more" if len(fetched) > 10 else "")
             how += f", fetched {len(fetched)} separately: {shown}"
+        if kept:
+            how += f", kept the previous copy of {len(kept)} whose link is broken: {', '.join(kept)}"
         write_renamed(staging, names)
         (staging / "SNAPSHOT").write_text(today + "\n", encoding="utf-8")
         old = dest / f".{name}-old"
