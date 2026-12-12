@@ -529,9 +529,17 @@ that make 5.5 fair.
 | 7.3 | Tiny benchmark | Challenge | Score at least X% against Metcalf's Tiny benchmark 2004 | Tiny rules · ★ higher score | Other hills |
 | 7.4 | Challenger | Challenge | Join a mini hill of 10 real 94nop Koenigstuhl warriors from the Library (ranks about 400–600) and finish in the top 5 after the push-off | 94nop rules · ★ top 2 | Hills, push-off, the Library |
 | 7.5 | **The Janitor** | Boss | At least 55 wins of 100 against the Janitor, a sweeper/stone hybrid written for the boss fight | 94nop rules · ★ 70 wins | Everything |
+| ◇ 7.a | Full house | Build | Alone: every one of the 8,000 cells holds `jmp 0`, with 8,000 processes, one running each `jmp 0` | ≤ 100 lines · ★ fewest cycles | Self-copying, process doubling and timing together; a bonus after the boss |
 
 7.4 reuses the push-off machinery from Tournaments; the warriors and their Koenigstuhl ranks come
 from the Library.
+
+7.a is easy to state and hard to build: the warrior must overwrite itself with `jmp 0` too, the
+process count must land exactly on the 8,000 limit, and no two processes may share a cell, so the
+copying and the splitting have to be timed against each other. The app checks the core with
+`engine.inspect` on all 8,000 cells, the count with `tasks`, and one process per cell by stepping
+8,000 more cycles and checking that `pc` visits 8,000 different addresses. It still needs a
+reference solution.
 
 ### Epilogue
 
@@ -543,7 +551,7 @@ pointer to the real hills for submitting warriors.
 
 | | Training | Predict | Challenge / boss | Side ◇ | Total |
 |---|---|---|---|---|---|
-| Chapters 0–7 | 35 | 3 | 15 | 9 | 62 |
+| Chapters 0–7 | 35 | 3 | 15 | 10 | 63 |
 | First release | 14 | 0 | 6 | 0 | 20 |
 
 ## Expansions
