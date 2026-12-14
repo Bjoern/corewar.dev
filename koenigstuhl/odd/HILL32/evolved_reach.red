@@ -1,0 +1,55 @@
+;redcode-94x
+;name Evolved Reach
+;author RainRat
+;assert 1
+;       CORESIZE == 55440
+SPL.I #44, *-5582
+MOV.I >-10, }-1
+DJN.F $-1, }-2
+SUB.AB #31, $24
+DAT.F $0, $0
+DAT.F $-1, $1
+MOV.AB #11, $35
+MOV.I $-14, $-40
+DAT.F $-50, $0
+DAT.F $0, $0
+SPL.A <-52, }-12
+MUL.A <9404, }-24
+MOV.BA >7612, }-17
+DJN.BA $-253, <-10
+DAT.F $0, $0
+DJN.B $18, #1
+JMZ.AB #6164, #0
+DAT.F >-1, $49
+MOV.F $-1, $-41
+DJN.F $-62, >16
+DAT.F $0, $0
+JMP.B $3076, $22
+DAT.F $0, $0
+DAT.F $0, $0
+MOV.I }-6236, }-3
+DAT.F $0, $0
+DAT.F @0, $22
+MOV.A }2885, >-50
+SUB.X >40, @-27171
+DAT.F $0, $-62
+MOV.AB {-22, {-28
+MOV.I $18, >42
+DJN.I $311, {-74
+MOV.BA <-52, $-221
+MOV.A >-1, }16357
+ADD.BA {-20017, }0
+JMP.B $-19, @2838
+DAT.F $0, $0
+JMP.AB *-8, >-6
+DAT.F $-4, $-1
+MOD.I *-1, #-47
+SPL.I $-24, $2692
+MOV.AB >-82, @-92
+SPL.X *17, @16972
+DAT.F $0, $-1
+MOV.AB @11, }-25
+MOV.F $-47, <-3403
+JMP.F $-10922, $6327
+DAT.F $0, $0
+MOV.X #-2, >-46

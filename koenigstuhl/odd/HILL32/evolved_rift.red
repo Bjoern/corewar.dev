@@ -1,0 +1,55 @@
+;redcode-94x
+;name Evolved Rift
+;author RainRat
+;assert 1
+;       CORESIZE == 55440
+SPL.I #1810, #21422
+MOV.I >-22, }-2
+DJN.I $-1, }-3
+SPL.B #0, }-9981
+CMP.I $-13, <-26
+JMP.B $-5837, <23
+MOV.BA >-26658, }-47
+JMP.I $22, $1
+MOV.AB {-4, <-4
+DJN.B $-13, *4
+MOV.X <-33, <26
+JMP.B $-12, }-9
+SNE.I $-33, $0
+DJN.X #24, *-24
+SUB.A }23219, $32
+DAT.F }23, >-6
+MOV.A >18, <-63
+SPL.F *-24, <25411
+MOV.I $-65, @26826
+JMZ.I @25027, $11
+MOV.F >-19, @13
+DAT.F $4000, $-334
+MUL.I $19373, }-51
+SPL.F }14900, >1
+MOV.I {27, <2
+SPL.B }-72, @-32
+MOV.I $4, >-1170
+MOV.A <-49, @-33
+DJN.BA <11, }40
+MOV.F *-77, $48
+JMZ.F $-89, $-26345
+CMP.I $-77, $-633
+MOV.I #-3492, $1143
+SPL.F @-19322, >-61
+MOV.I }2, $-68
+JMP.B $34, $0
+MOV.A *8136, }-64
+JMP.B $-15, {-15
+ADD.AB {6, $-64
+JMZ.X >41, *-20
+DJN.A $-18, {-22324
+ADD.F $7, $-1
+MOV.AB $-30, *-10
+DJN.X {-84, #-29
+SPL.F @-78, }-10
+SUB.X $-36, <16492
+SPL.AB >-28, }-20
+SPL.X *10, {47
+SPL.B <-94, @-10
+MOV.I *-11, <-71

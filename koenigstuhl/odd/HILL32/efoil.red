@@ -1,0 +1,57 @@
+;redcode
+;name Efoil
+;author Campbell Fraser
+;assert 1
+
+	ADD #56, AIM
+START	JMZ -1, @AIM
+	MOV SPLBOMB, @AIM
+	JMP -3, 1
+	MOV BOMB, <AIM2
+	JMP -1;, <AIM2
+SPLBOMB	SPL 0
+AIM	DAT #52
+BOMB	DAT #-11
+AIM2	DAT #-11
+	DAT #0, #0
+	DAT #0, #0
+CHAFF	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #0, #0
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #0, #0
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #0, #0
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #0, #0
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+	DAT #326
+
+END START
