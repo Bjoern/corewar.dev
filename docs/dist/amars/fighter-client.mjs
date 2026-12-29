@@ -238,6 +238,8 @@ class Fighter {
   #scratch = 0;
   #scratchInts = 0;
   #handles = new Set();
+  #i32;
+  #u32;
 
   constructor(module) {
     this.#m = module;
@@ -245,6 +247,24 @@ class Fighter {
     this.#manyIn = module.malloc(4 * MAX_WARRIORS);
     this.#manyOut = module.malloc(4 * MAX_WARRIORS * (MAX_WARRIORS + 1));
     if (!this.#out || !this.#manyIn || !this.#manyOut) throw new Error("Out of memory");
+  }
+
+  #i32View() {
+    const buf = this.#m.memory.buffer;
+    if (!this.#i32 || this.#i32.buffer !== buf) {
+      this.#i32 = new Int32Array(buf);
+      this.#u32 = new Uint32Array(buf);
+    }
+    return this.#i32;
+  }
+
+  #u32View() {
+    const buf = this.#m.memory.buffer;
+    if (!this.#u32 || this.#u32.buffer !== buf) {
+      this.#i32 = new Int32Array(buf);
+      this.#u32 = new Uint32Array(buf);
+    }
+    return this.#u32;
   }
 
   #live() {
@@ -340,7 +360,7 @@ class Fighter {
   }
 
   #result() {
-    const b = this.#out >> 2, heap = new Int32Array(this.#m.memory.buffer);
+    const b = this.#out >> 2, heap = this.#i32View();
     return { wins: heap[b], ties: heap[b + 1], losses: heap[b + 2] };
   }
 
@@ -359,9 +379,14 @@ class Fighter {
    * meaning of the CLI's -F: a placement seed (0 = random), same results as pMARS.
    * Returns warrior a's {wins, ties, losses}.
    */
-  fight(a, b, { rounds, position = 0, ...rest } = {}) {
+  fight(a, b, options = {}) {
+    const { rounds, position = 0 } = options;
     const m = this.#live();
-    for (const key of Object.keys(rest)) throw new Error(`Unsupported fight option: ${key}`);
+    for (const key in options) {
+      if (Object.hasOwn(options, key) && key !== "rounds" && key !== "position") {
+        throw new Error(`Unsupported fight option: ${key}`);
+      }
+    }
     this.#handle(a);
     this.#handle(b);
     if (!Number.isSafeInteger(rounds) || rounds < 1 || rounds > MAX_ROUNDS) {
@@ -379,9 +404,14 @@ class Fighter {
    * Returns {results}: results[i][0] = rounds warrior i ended dead, results[i][k] =
    * rounds it ended alive with k survivors (k = 1..n), in input order.
    */
-  fightMany(handles, { rounds, position = 0, ...rest } = {}) {
+  fightMany(handles, options = {}) {
+    const { rounds, position = 0 } = options;
     const m = this.#live();
-    for (const key of Object.keys(rest)) throw new Error(`Unsupported fight option: ${key}`);
+    for (const key in options) {
+      if (Object.hasOwn(options, key) && key !== "rounds" && key !== "position") {
+        throw new Error(`Unsupported fight option: ${key}`);
+      }
+    }
     if (!Array.isArray(handles) || handles.length < 2 || handles.length > MAX_WARRIORS) {
       throw new RangeError(`handles must list 2..${MAX_WARRIORS} warriors`);
     }
@@ -392,9 +422,9 @@ class Fighter {
       throw new RangeError("Invalid rounds");
     }
     this.#checkPosition(position);
-    new Int32Array(m.memory.buffer).set(handles, this.#manyIn >> 2);
+    this.#i32View().set(handles, this.#manyIn >> 2);
     this.#check(m.amars_fight_many(this.#ctx, this.#manyIn, n, rounds, position, this.#manyOut));
-    const base = this.#manyOut >> 2, heap = new Int32Array(this.#m.memory.buffer), results = [];
+    const base = this.#manyOut >> 2, heap = this.#i32View(), results = [];
     for (let i = 0; i < n; i++) {
       results.push(Array.from(heap.subarray(base + i * (n + 1), base + (i + 1) * (n + 1))));
     }
@@ -406,10 +436,15 @@ class Fighter {
    * orders once, P-space kept between its rounds. `position` seeds the order
    * as -F does (0 = random); the order matters only to warriors using P-space.
    */
-  exact(a, b, { position = 0, ...rest } = {}) {
+  exact(a, b, options = {}) {
+    const { position = 0 } = options;
     const m = this.#live();
     const { coreSize, minDistance } = this.#hill;
-    if (Object.keys(rest).length) throw new TypeError("unknown option " + Object.keys(rest)[0]);
+    for (const key in options) {
+      if (Object.hasOwn(options, key) && key !== "position") {
+        throw new TypeError("unknown option " + key);
+      }
+    }
     this.#checkPosition(position);
     this.#handle(a);
     this.#handle(b);
@@ -424,8 +459,24 @@ class Fighter {
       throw new RangeError("Invalid cycles");
     }
     this.#check(m.amars_solo_trace(this.#ctx, handle, cycles, this.#out));
-    const values = new Uint32Array(m.memory.buffer, this.#out, fields.length);
-    return Object.fromEntries(fields.map((key, i) => [key, values[i]]));
+    const b = this.#out >> 2, v = this.#u32View();
+    return {
+      cycles_run: v[b],
+      alive: v[b + 1],
+      end_procs: v[b + 2],
+      max_procs: v[b + 3],
+      splits: v[b + 4],
+      unique_exec: v[b + 5],
+      unique_reads: v[b + 6],
+      unique_writes: v[b + 7],
+      unique_incdec: v[b + 8],
+      external_writes: v[b + 9],
+      total_writes: v[b + 10],
+      write_span: v[b + 11],
+      read_span: v[b + 12],
+      exec_span: v[b + 13],
+      active_span: v[b + 14],
+    };
   }
 
   /** Releases the instance. The object can't be used afterwards. */
