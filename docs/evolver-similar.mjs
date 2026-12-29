@@ -132,7 +132,7 @@ export function libraryWarriors(h){
 // the library's) counts once. Returns {known, failed}: the ones that assembled, with `genome`, and
 // how many did not. `progress(done, total)` is called now and then, and gives the page a turn.
 export async function assembleKnown(list,{cache=new Map(),progress=null}={}){
- const {assemble}=await import('./dist/exmars/fighter-client.mjs'),{hillOf}=await import('./exmars.mjs');
+ const {assemble}=await import('./dist/amars/fighter-client.mjs'),{hillOf}=await import('./amars.mjs');
  const known=[],seen=new Set();let failed=0;
  for(const [i,w] of list.entries()){
   const key=hillKey(w.hill)+'\n'+w.source;

@@ -121,7 +121,7 @@ export function mount(root,{roster,addWarrior,readConfig,loadState,saveState}){
   if(!sameLib.checked&&!otherLib.checked&&!mine.checked){status.textContent='Pick something to compare with.';return;}
   compare.disabled=true;status.textContent='Finding the code that runs…';
   try{
-   const {assemble}=await import('./dist/exmars/fighter-client.mjs'),{hillOf}=await import('./exmars.mjs');
+   const {assemble}=await import('./dist/amars/fighter-client.mjs'),{hillOf}=await import('./amars.mjs');
    const a=await assemble(text,hillOf(c));
    if(!a.ok)throw new Error('The warrior did not assemble for these settings:\n'+a.errors);
    let ran=null,traceNote='';

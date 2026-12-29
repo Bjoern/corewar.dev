@@ -67,7 +67,7 @@ try{
  await page.waitForFunction(()=>/opponents/.test(document.querySelector('.opt-run .tool-form .hint').textContent),null,{timeout:30000});
  await page.waitForFunction(()=>/variable/.test(document.querySelector('#optCheck').textContent),null,{timeout:10000});
  assert.match(await page.locator('#optCheck').textContent(),/exact/i);
- assert.match(await page.locator('#optCheck').textContent(),/engine exMARS/);
+ assert.match(await page.locator('#optCheck').textContent(),/engine aMARS/);
  // A broken marker is reported under the editor.
  const example=await page.inputValue('#optTemplate');
  await page.fill('#optTemplate',example+'\n dat !(5..1), 0');
@@ -82,7 +82,7 @@ try{
  await page.waitForFunction(()=>/Continue/.test([...document.querySelectorAll('.opt-run button.primary')].map(b=>b.textContent).join()));
  await page.getByRole('button',{name:'■ Stop'}).click();
  assert.match(await page.locator('.opt-status').textContent(),/^Stopped\./);
- assert.equal(await page.locator('.opt-stats dt',{hasText:'Engine'}).locator('xpath=following-sibling::dd[1]').textContent(),'exMARS');
+ assert.equal(await page.locator('.opt-stats dt',{hasText:'Engine'}).locator('xpath=following-sibling::dd[1]').textContent(),'aMARS');
  const evaluations=Number((await page.locator('.opt-stats dd').first().textContent()).replace(/,/g,''));assert.ok(evaluations>0);
  assert.ok(await page.locator('.opt-best mark').count()>0,'tuned values are marked');
  await page.getByRole('button',{name:'Use as template'}).click();
@@ -119,7 +119,7 @@ try{
  // Evolver: a short nano run against the nano benchmark, in a worker; the best opens in the editor.
  await page.locator('.tools-nav-item[data-tool="evolver"]').click();await settle();
  assert.equal(await page.inputValue('#evoPreset'),'nano');
- await page.waitForFunction(()=>/50 opponents .*exact: all 142 placements.*engine exMARS/.test(document.querySelector('#evoSuite').closest('.tool-form').textContent),null,{timeout:30000});
+ await page.waitForFunction(()=>/50 opponents .*exact: all 142 placements.*engine aMARS/.test(document.querySelector('#evoSuite').closest('.tool-form').textContent),null,{timeout:30000});
  await page.fill('#evoPopulation','16');await page.fill('#evoGenerations','4');await page.fill('#evoRunName','test run');await page.fill('#evoWorkers','2');
  await page.locator('#evoWorkers').dispatchEvent('change');
  await page.locator('.tool-view[data-tool=evolver] button.primary').click();

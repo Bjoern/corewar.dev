@@ -10,7 +10,7 @@
 //           a match of its own, and P-space keeps state only within a match, so against
 //           opponents that use P-space a slice is at least PSPACE_MATCH_ROUNDS rounds long.
 import {Engine,settings} from './engine.mjs';
-import {ExmarsRunner,exmarsBlocker,ENGINE_NAMES} from './exmars.mjs';
+import {AmarsRunner,amarsBlocker,ENGINE_NAMES} from './amars.mjs';
 import {numericPosition} from './tournament-plan.mjs';
 import {permutationRounds} from './hill-scores.mjs';
 
@@ -28,17 +28,17 @@ export const PSPACE_MATCH_ROUNDS=100;
 export const pspaceSlices=rounds=>Math.max(1,Math.floor(rounds/PSPACE_MATCH_ROUNDS));
 
 // One match, run to the end: {wins, ties, losses, engine} of the first warrior, or {error}.
-// exMARS runs it when it gives pMARS's result (exmars.mjs), with one fighter per worker that keeps
+// aMARS runs it when it gives pMARS's result (amars.mjs), with one fighter per worker that keeps
 // the opponents loaded; otherwise, and for assembly errors (pMARS's messages), a fresh pMARS engine.
-let exmars=null;
+let amars=null;
 const jobSettings=job=>({...job.config,warriors:2,rounds:job.rounds,permutate:!!job.permutate,fixedPosition:job.position||'',brief:true,verbose:false,sort:false,fixedSeries:false,assembleOnly:false});
 export async function runMatch(job,options){
- const useExmars=options?.useExmars!==false;
+ const useAmars=options?.useAmars!==false;
  let diagnostics='',fallback=null;
- if(useExmars){
-  exmars??=new ExmarsRunner();
-  const r=await exmars.run(jobSettings(job),[job.a,job.b]);
-  if(!r.fallback){const w=r.warriors[0];return {wins:w.wins,ties:w.ties,losses:w.losses,engine:'exmars'};}
+ if(useAmars){
+  amars??=new AmarsRunner();
+  const r=await amars.run(jobSettings(job),[job.a,job.b]);
+  if(!r.fallback){const w=r.warriors[0];return {wins:w.wins,ties:w.ties,losses:w.losses,engine:'amars'};}
   fallback=r.fallback;
  }
  try{
@@ -56,23 +56,23 @@ export async function runMatch(job,options){
 }
 // One candidate against several opponents, one match each: job {config, a, opponents: [source],
 // rounds, permutate, positions: [placement seed per opponent] (optional)}. Returns an array with
-// runMatch's result per opponent, in order; it stops after the first error. exMARS checks the
-// settings and sets up the fighter once for all of them (ExmarsRunner.pairs); a pair it can't run
+// runMatch's result per opponent, in order; it stops after the first error. aMARS checks the
+// settings and sets up the fighter once for all of them (AmarsRunner.pairs); a pair it can't run
 // goes to pMARS on its own, as runMatch would.
 export async function runBatch(job,options){
- const useExmars=options?.useExmars!==false;
+ const useAmars=options?.useAmars!==false;
  const n=job.opponents.length,out=[];
  let pairs=null,why=null;
- if(useExmars){
-  exmars??=new ExmarsRunner();
-  const r=await exmars.pairs(jobSettings({...job,position:''}),job.a,job.opponents,{positions:job.positions||null});
+ if(useAmars){
+  amars??=new AmarsRunner();
+  const r=await amars.pairs(jobSettings({...job,position:''}),job.a,job.opponents,{positions:job.positions||null});
   if(Array.isArray(r))pairs=r;else why=r.fallback;
  }
  for(let i=0;i<n;i++){
   const p=pairs?.[i];
   if(p&&!p.fallback){out.push(p);continue;}
-  const r=await runMatch({config:job.config,a:job.a,b:job.opponents[i],rounds:job.rounds,permutate:job.permutate,position:job.positions?.[i]},{useExmars:false});
-  if(!r.error&&useExmars)r.fallback=p?.fallback??why;
+  const r=await runMatch({config:job.config,a:job.a,b:job.opponents[i],rounds:job.rounds,permutate:job.permutate,position:job.positions?.[i]},{useAmars:false});
+  if(!r.error&&useAmars)r.fallback=p?.fallback??why;
   out.push(r);if(r.error)break;
  }
  return out;
@@ -80,17 +80,17 @@ export async function runBatch(job,options){
 // Several one-on-one matches in one job (the evolver's soup duels): job {config, duels: [[a, b]],
 // rounds, positions: [placement seed per duel] (optional)}. Returns runMatch's result per duel.
 export async function runDuels(job,options){
- const useExmars=options?.useExmars!==false,out=[],settings=jobSettings({...job,position:''});
+ const useAmars=options?.useAmars!==false,out=[],settings=jobSettings({...job,position:''});
  for(let i=0;i<job.duels.length;i++){
   const [a,b]=job.duels[i],position=job.positions?.[i];
   let why=null;
-  if(useExmars){
-   exmars??=new ExmarsRunner();
-   const r=await exmars.pairs(settings,a,[b],{positions:position!=null?[position]:null}),p=Array.isArray(r)?r[0]:r;
+  if(useAmars){
+   amars??=new AmarsRunner();
+   const r=await amars.pairs(settings,a,[b],{positions:position!=null?[position]:null}),p=Array.isArray(r)?r[0]:r;
    if(!p.fallback){out.push(p);continue;}
    why=p.fallback;
   }
-  const r=await runMatch({config:job.config,a,b,rounds:job.rounds,position},{useExmars:false});
+  const r=await runMatch({config:job.config,a,b,rounds:job.rounds,position},{useAmars:false});
   if(!r.error&&why)r.fallback=why;
   out.push(r);
  }
@@ -99,17 +99,17 @@ export async function runDuels(job,options){
 // The same through a function that runs one match (runMatch's job), for callers that only have one.
 export const batchOf=runJob=>(job,token)=>Promise.all(job.opponents.map((b,i)=>runJob({config:job.config,a:job.a,b,rounds:job.rounds,permutate:job.permutate,
  ...(job.positions?{position:job.positions[i]}:{})},token)));
-// The engine the optimizer will use for these settings, and why not exMARS when it can't.
+// The engine the optimizer will use for these settings, and why not aMARS when it can't.
 export function plannedEngine(config,mode){
- const blocker=exmarsBlocker(settings({...matchConfig(config),warriors:2,rounds:mode.rounds,permutate:!!mode.exact}));
- return blocker?{engine:'pmars',why:blocker}:{engine:'exmars',why:''};
+ const blocker=amarsBlocker(settings({...matchConfig(config),warriors:2,rounds:mode.rounds,permutate:!!mode.exact}));
+ return blocker?{engine:'pmars',why:blocker}:{engine:'amars',why:''};
 }
-// "exMARS", "pMARS" or "exMARS 97% · pMARS 3%" from the counts of matches each engine ran.
+// "aMARS", "pMARS" or "aMARS 97% · pMARS 3%" from the counts of matches each engine ran.
 export function engineSummary(engines){
- const total=engines.exmars+engines.pmars;if(!total)return '—';
- if(!engines.pmars)return ENGINE_NAMES.exmars;if(!engines.exmars)return ENGINE_NAMES.pmars;
+ const total=engines.amars+engines.pmars;if(!total)return '—';
+ if(!engines.pmars)return ENGINE_NAMES.amars;if(!engines.amars)return ENGINE_NAMES.pmars;
  const share=n=>Math.round(n/total*100)+'%';
- return `${ENGINE_NAMES.exmars} ${share(engines.exmars)} · ${ENGINE_NAMES.pmars} ${share(engines.pmars)}`;
+ return `${ENGINE_NAMES.amars} ${share(engines.amars)} · ${ENGINE_NAMES.pmars} ${share(engines.pmars)}`;
 }
 const points=r=>(3*r.wins+r.ties)/Math.max(1,r.wins+r.ties+r.losses)*100;
 
@@ -140,7 +140,7 @@ export class Evaluator{
  constructor({runJob=null,runBatch:batch=null,config,opponents,options={},seed='1'}){
   this.runBatch=batch??(runJob===runMatch||!runJob?runBatch:batchOf(runJob));this.config=matchConfig(config);this.opponents=opponents;this.options={...SCORING_DEFAULTS,...options};this.seed=String(seed);
   this.cache=new Map();this.epoch=0;this.evaluations=0;this.cached=0;this.raced=0;this.invalid=0;this.matches=0;
-  this.engines={exmars:0,pmars:0};this.fallback=null;
+  this.engines={amars:0,pmars:0};this.fallback=null;
  }
  setMode(mode){this.mode=mode;}
  position(epoch,slice,opponent){return numericPosition(`opt:${this.seed}:${epoch}:${slice}:${opponent}`,this.config);}

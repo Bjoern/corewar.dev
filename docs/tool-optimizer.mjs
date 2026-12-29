@@ -47,7 +47,7 @@ const TOPICS=[
  ['Simulated annealing','The default. It first tries every value of small variables (sweep), then changes one variable at a time, sometimes accepting a worse candidate, more readily the longer it is stuck. When it stalls it restarts from one of its best results.'],
  ['Genetic algorithm','Keeps a population and breeds children from good members, replacing the most similar weaker one. Good at combining values that only pay off together, and at polishing an annealing result: use that result as the template, then run the GA.'],
  ['GA settings','The GA is the same population search as the warrior evolver, with these defaults: one child at a time (steady state), crowding (a child replaces the most similar weaker member), tournaments of 3 for the first parent and 1 for the second, three children in four with two parents. Whole generations breeds a population of children at once, then parents and children compete for the places. Niches (clearing) fills the population best first, but a member within the radius of a better one (0.3: differs in under 30% of the variables) only gets in while its niche has fewer than “per niche” members, so different solutions survive side by side. With sampled scores the best members are scored again on new positions after every generation, and a member’s score is the mean over all the positions it fought on.'],
- ['Engine','Fights run on exMARS, which gives the same results as pMARS round for round and is several times faster; it stays loaded in each worker, so opponents are assembled once. ICWS ’88 runs on exMARS too, with pMARS’s -8 rules. Settings exMARS does not support (a P-space size other than core size / 16, a text placement seed) run on pMARS, and the run says so.'],
+ ['Engine','Fights run on aMARS, which gives the same results as pMARS round for round. It stays loaded in each worker, so opponents are assembled once. ICWS ’88 runs on aMARS too, with pMARS’s -8 rules. Settings aMARS does not support (a P-space size other than core size / 16, a text placement seed) run on pMARS, and the run says so.'],
  ['CPU cores','Each core runs one fight at a time. More cores give more candidates per second; leave one free to keep the browser responsive. The Tournaments tab shares the same processors.'],
  ['Credits','The annealing moves and acceptance rule and the GA’s crowding, BLX-α crossover and immigrants come from John Metcalf’s annealing5.rb and genetic2.rb, used with his permission. Template language, scoring and search are ported from cwopt. Niches (clearing) come from the warrior evolver.']
 ];
@@ -268,7 +268,7 @@ export function mount(root,{roster,addWarrior,readConfig,loadState,saveState,ben
   if(fixed.length)out.push(el('p',{className:'t-warning',textContent:`In a !! run the ! markers keep their start value. Give ${fixed.map(v=>v.name).join(', ')} a start value with :v, or make ${fixed.length===1?'it':'them'} !! too.`}));
   return out;
  }
- const engineLabel=(config,mode)=>{const e=plannedEngine(config,mode);return e.engine==='exmars'?'engine exMARS':`engine pMARS (exMARS can’t run ${e.why})`;};
+ const engineLabel=(config,mode)=>{const e=plannedEngine(config,mode);return e.engine==='amars'?'engine aMARS':`engine pMARS (aMARS can’t run ${e.why})`;};
  function markLine(line){
   // Select the line with the error so it is easy to find in the textarea.
   if(document.activeElement===editor)return;

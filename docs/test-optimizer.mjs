@@ -85,7 +85,7 @@ assert.deepEqual(s1,s2);assert.equal(s1.rounds,50);
  const sampledSelf=new Evaluator({runJob:runMatch,config:nano,opponents:[imp],options:{selfFight:true,slices:2}});sampledSelf.setMode({exact:false,rounds:20});
  const s=await sampledSelf.evaluate(t.render(t.startIndices()));assert.equal(s.opponents.length,2);assert.equal(s.opponents[1].wins+s.opponents[1].ties+s.opponents[1].losses,20);
 }
-// A job per candidate (runBatch, exMARS's pairs) scores exactly as a match per opponent did, inline,
+// A job per candidate (runBatch, aMARS's pairs) scores exactly as a match per opponent did, inline,
 // on pMARS, and through a worker pool that splits one candidate's opponents over idle workers.
 {
  const src=t.render(t.startIndices()),list=[imp,dwarf,{name:'Paper',source:';redcode\nspl 0, 0\nmov.i -1, 3\njmp -2\n'},{name:'Bad',source:'mov 0, junk\n'}].slice(0,3);
@@ -95,7 +95,7 @@ assert.deepEqual(s1,s2);assert.equal(s1.rounds,50);
   const want=await score(perMatch,m);
   assert.deepEqual(await score({runBatch},m),want,'runBatch: '+JSON.stringify(m));
   const plain=rs=>JSON.parse(JSON.stringify(rs,(k,v)=>k==='engine'||k==='fallback'?undefined:v));
-  assert.deepEqual(plain(await score({runBatch:j=>runBatch(j,{useExmars:false})},m)),plain(want),'runBatch on pMARS');
+  assert.deepEqual(plain(await score({runBatch:j=>runBatch(j,{useAmars:false})},m)),plain(want),'runBatch on pMARS');
   if(typeof Worker!=='undefined'){
    const pool=new WorkerPool(3,new URL('./optimizer-worker.mjs',import.meta.url));
    try{assert.deepEqual(await score({runBatch:(j,token)=>pool.run(j,token)},m),want,'worker pool, split');}finally{pool.terminate();}

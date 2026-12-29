@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/Bjoern/aMARS",
+  "branch": "master",
+  "commit": "22f87bd8aae1f0daeeb341bdbb87fb67cf6217e0",
+  "note": "Persistent headless fighter and assembler for Tournaments and Tools. Built with python build.py --wasm using Emscripten 4.0.23. See docs/amars.mjs for pMARS fallback rules.",
+  "files": {
+    "docs/dist/amars/amars-source.zip": "12d115124cea4a080f8decd153b515548e799b6b57d3d3a4a85618dd1cb8c702",
+    "docs/dist/amars/amars.wasm": "f909b7c19472013e1d84aab39909bc7c84863d981b389bd13f71539eaf70d988",
+    "docs/dist/amars/fighter-client.mjs": "992837e84f18cb568b3a7c9f3acbefe5687b72f801cacc291c88a1ada9244a09"
+  }
+}

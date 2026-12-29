@@ -5,6 +5,11 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE?pathToFileURL(proces
 const browser=await chromium.launch({headless:true,...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{})});
 const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>Object.defineProperty(navigator,'hardwareConcurrency',{value:4}));
+const fighterRequests=[];
+page.context().on('request',request=>{
+ const url=new URL(request.url());
+ if(url.pathname.includes('/dist/amars/'))fighterRequests.push(url);
+});
 const status=page.locator('#tournamentStatus');
 const complete=()=>page.waitForFunction(()=>document.querySelector('#tournamentStatus').textContent.startsWith('Complete'));
 const exportRun=async()=>{const d=page.waitForEvent('download');await page.locator('#tournamentExport').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));};
@@ -37,7 +42,14 @@ try {
  await page.locator('#mode-challenge').click();await page.locator('#challenger').selectOption('roster-1');
  await page.locator('#tournamentStart').click();await complete();assert.equal((await exportRun()).results.length,2);
  await page.locator('#permutate').uncheck();
- await page.locator('#mode-melee').click();await page.locator('#tournamentStart').click();await complete();assert.match(await status.textContent(),/ · run on exMARS$/);assert.equal((await exportRun()).results[0].warriors.length,3);
+ await page.locator('#mode-melee').click();await page.locator('#tournamentStart').click();await complete();assert.match(await status.textContent(),/ · run on aMARS$/);assert.equal((await exportRun()).results[0].warriors.length,3);
+ // The worker must load the pinned fighter and its Wasm with the app's cache key.
+ const release=await page.locator('script[type=module]').evaluate(e=>new URL(e.src).searchParams.get('v'));
+ for(const asset of ['fighter-client.mjs','amars.wasm']){
+  const requests=fighterRequests.filter(url=>url.pathname.endsWith('/dist/amars/'+asset));
+  assert(requests.length>0,asset+' was never requested');
+  assert(requests.every(url=>url.searchParams.get('v')===release),asset+' has a stale version');
+ }
  // A suite of the selected warriors, made and named in Tools › Benchmarks, then run from there.
  await page.locator('#toolsTab').click();await page.locator('.tools-nav-item[data-tool="benchmarks"]').click();await page.locator('#bmNewSuite').click();
  assert.match(await page.locator('#bmListStatus').textContent(),/Created “New suite” with 3 warriors/);assert(await page.locator('#bmName').evaluate(e=>e===document.activeElement));
@@ -45,7 +57,7 @@ try {
  assert.deepEqual(JSON.parse(await page.locator('#bmDescriptor').inputValue()).warriors,['Imp.red','Dwarf.red','Loop.red']);
  await page.locator('#bmUse').click();assert.equal(await page.locator('#mode-benchmark').getAttribute('aria-selected'),'true');assert.equal(await page.locator('#benchmarkSuite option:checked').textContent(),'My suite');
  await page.locator('.include-warrior').nth(1).uncheck();await page.locator('.include-warrior').nth(2).uncheck();
- await page.locator('#tournamentStart').click();await complete();const bench=await exportRun();assert.match(await status.textContent(),/ · run on exMARS$/);assert.equal(bench.results.length,2);assert.equal(bench.standings.length,1);
+ await page.locator('#tournamentStart').click();await complete();const bench=await exportRun();assert.match(await status.textContent(),/ · run on aMARS$/);assert.equal(bench.results.length,2);assert.equal(bench.standings.length,1);
  // Restore three entrants and exercise pause at matchup boundaries.
  await page.locator('.include-warrior').nth(1).check();await page.locator('.include-warrior').nth(2).check();
  await page.locator('#mode-round-robin').click();await page.locator('#cycles').fill('10000');await page.locator('#tournamentRounds').fill('100');await page.locator('#tournamentWorkers').fill('1');

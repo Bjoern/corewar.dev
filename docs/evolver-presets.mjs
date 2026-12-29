@@ -24,7 +24,7 @@ export const EVOLVER_PRESETS=[
   benchmarks:[],defaults:{population:60,generations:100,rounds:100}}
 ];
 export const CUSTOM_FIELDS=[['coreSize','Core size',80,65535],['cycles','Cycles',1,10000000],['tasks','Processes',1,65536],['maxLength','Max length',1,1000],['distance','Min distance',1,32767]];
-// Settings that pMARS and exMARS both take; the message says what to change.
+// Settings that pMARS and aMARS both take; the message says what to change.
 export function checkCustom(c){
  for(const [key,label,min,max] of CUSTOM_FIELDS)if(!Number.isInteger(c[key])||c[key]<min||c[key]>max)return `${label} must be a whole number from ${min} to ${max}.`;
  if(c.maxLength>c.distance)return 'The minimum distance must be at least the maximum length.';

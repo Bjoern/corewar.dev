@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // How fast the optimizer's and evolver's Evaluator scores one warrior: exact nano scoring of one
-// Metcalf Nano 2007 warrior against 50 others, by the raw exMARS fighter (the floor), by runMatch
+// Metcalf Nano 2007 warrior against 50 others, by the raw aMARS fighter (the floor), by runMatch
 // per opponent, and by the Evaluator inline and through worker pools. Prints ms per evaluation.
 //   deno run -A docs/bench-evaluator.mjs [reps]
 import {readFileSync} from 'node:fs';
 import * as fitness from './optimizer-fitness.mjs';
-import {hillOf} from './exmars.mjs';
-import {assemble,createFighter} from './dist/exmars/fighter-client.mjs';
+import {hillOf} from './amars.mjs';
+import {assemble,createFighter} from './dist/amars/fighter-client.mjs';
 
 const {Evaluator,WorkerPool,runMatch,scoringMode}=fitness,runBatch=fitness.runBatch;
 const reps=Number(process.argv[2])||20;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Whole-warrior genomes for the evolver: random code, mutation, crossover and Redcode output.
-// A genome is {code:[[op,mod,aMode,a,bMode,b], …], start}, with exMARS's numbering for opcodes,
+// A genome is {code:[[op,mod,aMode,a,bMode,b], …], start}, with aMARS's numbering for opcodes,
 // modifiers and modes (insn.h) so an assembled warrior (fighter-client assemble()) is a genome
 // as it is. Fields are kept in 0 … coreSize−1 and written signed. Every operator returns a
 // genome that is valid for its rules: 1 … maxLength instructions, a start inside the code, and
@@ -213,7 +213,7 @@ export function nicheGroups(genomes,radius,far=distance){
  });
  return {group,leaders};
 }
-// Redcode that pMARS and exMARS both assemble to exactly this genome.
+// Redcode that pMARS and aMARS both assemble to exactly this genome.
 export function renderInstruction(ins,coreSize){
  const [op,m,am,a,bm,b]=ins;
  return `${OPCODES[op]}.${MODIFIERS[m]}`.padEnd(7)+` ${MODES[am]}${signed(a,coreSize)}, ${MODES[bm]}${signed(b,coreSize)}`;

@@ -50,9 +50,10 @@ export function setupSettings(changed) {
   const label=document.createElement('label'),input=document.createElement('input');
   Object.assign(input,{id,type:'checkbox',checked:!!defaults[id]});label.append(input,' '+title);form.append(label);
  }
- for(const [id,title] of [['fixedPosition','-F Warrior #2 position / seed'],['formula','-= Score formula']]) {
+ for(const [id,title] of [['fixedPosition','-F Placement seed'],['formula','-= Score formula']]) {
   const label=document.createElement('label');label.textContent=title+' ';
   const input=document.createElement('input');Object.assign(input,{id,type:'text',value:defaults[id]});input.maxLength=256;
+  if(id==='fixedPosition')input.title='Use 0 or leave blank for random placement, a number from the minimum separation through 1073741824, or a text seed for pMARS.';
   label.append(input);form.append(label);
  }
  $('preset').replaceChildren(new Option('Custom settings','custom'),...presets.map(p=>new Option(p.name,p.id)));

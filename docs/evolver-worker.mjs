@@ -8,15 +8,15 @@ import {Evaluator,WorkerPool,runMatch,runBatch,runDuels,scoringMode,matchConfig,
 import {Evolution,splitHoldOut,runNotes,SCREEN_PARAMS} from './evolver-run.mjs';
 import {genomeRules,markovModel,structureOf,structureText} from './evolver-genome.mjs';
 import {SoupEvolution} from './evolver-soup.mjs';
-import {hillOf,separationOf} from './exmars.mjs';
+import {hillOf,separationOf} from './amars.mjs';
 
 let run=null;
 const post=message=>self.postMessage(message);
 
-// Seed warriors arrive as Redcode; exMARS's assembler turns them into genomes as they are.
+// Seed warriors arrive as Redcode; aMARS's assembler turns them into genomes as they are.
 async function assembleSeeds(sources,config){
  if(!sources.length)return [];
- const {assemble}=await import('./dist/exmars/fighter-client.mjs');
+ const {assemble}=await import('./dist/amars/fighter-client.mjs');
  const hill=hillOf({...config,distance:config.distance||config.maxLength});
  const out=[];
  for(const {name,source} of sources){
@@ -32,7 +32,7 @@ async function assembleSeeds(sources,config){
 
 // The Markov chain learns from the opponents that assemble for these settings; the rest are skipped.
 async function opponentModel(opponents,config){
- const {assemble}=await import('./dist/exmars/fighter-client.mjs');
+ const {assemble}=await import('./dist/amars/fighter-client.mjs');
  const hill=hillOf({...config,distance:config.distance||config.maxLength}),genomes=[];
  for(const {source} of opponents){try{const w=await assemble(source,hill);if(w.ok)genomes.push({code:w.instructions,start:w.start});}catch{}}
  return markovModel(genomes,genomeRules(config));

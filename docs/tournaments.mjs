@@ -252,12 +252,18 @@ export function setupTournaments({roster,readConfig,applyConfig=()=>{},onTab,sto
   }));
   $('pushoffLog').textContent=logLines(result.steps,names,diverse);
  }
- // Which simulator ran the matchups: exMARS where it gives pMARS's results, pMARS for the rest (exmars.mjs).
+ // Which simulator ran the matchups: aMARS where it gives pMARS's results, pMARS for the rest (amars.mjs).
  function engineNote(results){
-  const ex=results.filter(r=>r.engine==='exmars').length,pm=results.length-ex;if(!results.length)return '';
+  if(!results.length)return '';
+  // Existing run histories may include matches played by the previous engine.
+  const counts=new Map();
+  for(const {engine} of results){
+   const label=engine==='amars'?'aMARS':engine==='exmars'?'exMARS':'pMARS';
+   counts.set(label,(counts.get(label)||0)+1);
+  }
   const reasons=[...new Set(results.map(r=>r.fallback).filter(Boolean))].slice(0,2).join('; ');
-  if(!pm)return ' · run on exMARS';
-  return (ex?` · exMARS ${ex}, pMARS ${pm}`:' · run on pMARS')+(reasons?` (pMARS for ${reasons})`:'');
+  const summary=counts.size===1?'run on '+counts.keys().next().value:[...counts].map(([label,n])=>label+' '+n).join(', ');
+  return ' · '+summary+(reasons?` (pMARS for ${reasons})`:'');
  }
  // Time spent running matchups: the clock stops while paused and when the run ends.
  const elapsed=()=>run.elapsed+(run.since==null?0:performance.now()-run.since);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {planTournament} from './tournament-plan.mjs';
+import {planTournament,numericPosition} from './tournament-plan.mjs';
+assert.equal(numericPosition('only offset',{coreSize:80,distance:40,maxLength:5}),'40');
 const entrants=['A','B','C'].map(id=>({id,name:id,source:';name '+id+'\njmp 0'}));
 const base={entrants,config:{},rounds:10,seed:'test'};
 const plan=(mode,extra={})=>planTournament({...base,mode,...extra});

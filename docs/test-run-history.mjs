@@ -5,7 +5,7 @@ import {snapshotRun,restoreRun,replan,summarize,createRunHistory} from './run-hi
 const warrior=(id,code)=>({id,name:id,file:id+'.red',source:';name '+id+'\n'+code,colorIndex:0});
 const entrants=[warrior('roster-0','jmp 0'),warrior('roster-1','mov 0,1')];
 const hill=['X','Y','Z'].map(id=>warrior(id,'dat 0,0'));
-const done=(job,id)=>({type:'done',id,engine:'exmars',completed:10,warriors:job.warriors.map(()=>({name:'?',wins:4,ties:2,losses:4,score:14}))});
+const done=(job,id)=>({type:'done',id,engine:'amars',completed:10,warriors:job.warriors.map(()=>({name:'?',wins:4,ties:2,losses:4,score:14}))});
 const finish=(plan,extra={})=>({plan,config:{coreSize:80,maxLength:5,distance:5},results:plan.jobs.map(done),excluded:[],skipped:[],state:'complete',elapsed:1234,...extra});
 const setup={selfFights:false,withSuite:false,challenger:null,ranking:'average',suiteId:'nano',suiteName:'Nano'};
 

@@ -12,10 +12,10 @@ from koenigstuhl import library as koenigstuhl_library, read_text as koenigstuhl
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "docs"
 OUT = ROOT / "_site"
-# pMARS runs everything; exMARS runs the headless two-warrior matches it can (docs/exmars.mjs).
+# aMARS handles supported headless matches. pMARS runs the rest (docs/amars.mjs).
 lock = json.loads((ROOT / "engine-lock.json").read_text(encoding="utf-8"))
-exmars_lock = json.loads((ROOT / "exmars-lock.json").read_text(encoding="utf-8"))
-for pinned in (lock, exmars_lock):
+amars_lock = json.loads((ROOT / "amars-lock.json").read_text(encoding="utf-8"))
+for pinned in (lock, amars_lock):
     for name, expected in pinned["files"].items():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
             raise SystemExit("Pinned engine file changed: " + name)
@@ -33,7 +33,7 @@ for path in WEB.iterdir():
             shutil.copytree(path, OUT / path.name)
     elif path.is_file():
         shutil.copy2(path, OUT / path.name)
-for name in ("engine-lock.json", "exmars-lock.json"):
+for name in ("engine-lock.json", "amars-lock.json"):
     shutil.copy2(ROOT / name, OUT / name)
 # The page loads only a small index. Each suite's warriors and hill scores are a separate
 # file named by its content hash, fetched when the suite is selected or prefetched when idle.
@@ -82,7 +82,7 @@ for p, text in normalized.items():
     p.write_text(text, encoding="utf-8", newline="\n")
 # Include the app build inputs alongside the separate unchanged engine source archive.
 with zipfile.ZipFile(OUT / "app-source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-    paths = [ROOT / n for n in ("COPYING", "AUTHORS", "README.md", "BENCHMARKS.md", "package.json", "package-lock.json", "engine-lock.json", "exmars-lock.json", ".gitignore", ".gitattributes")]
+    paths = [ROOT / n for n in ("COPYING", "AUTHORS", "README.md", "BENCHMARKS.md", "package.json", "package-lock.json", "engine-lock.json", "amars-lock.json", ".gitignore", ".gitattributes")]
     paths += sorted((ROOT / "scripts").glob("*.py"))
     paths += sorted((ROOT / ".github/workflows").glob("*.yml"))
     paths += sorted(p for p in WEB.rglob("*") if p.is_file() and "test-output" not in p.parts)
@@ -90,4 +90,4 @@ with zipfile.ZipFile(OUT / "app-source.zip", "w", zipfile.ZIP_DEFLATED) as archi
     for p in paths:
         info = zipfile.ZipInfo(p.relative_to(ROOT).as_posix(), (1980,1,1,0,0,0))
         archive.writestr(info, p.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
-print("Built _site, app release", version, "engine", lock["commit"], "exMARS", exmars_lock["commit"][:7])
+print("Built _site, app release", version, "engine", lock["commit"], "aMARS", amars_lock["commit"][:7])

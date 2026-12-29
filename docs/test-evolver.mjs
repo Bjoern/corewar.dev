@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Warrior evolver: every genome the operators make is a valid warrior for its settings and
-// assembles (exMARS and pMARS) back to itself; seeds assemble into genomes; pasted warriors
+// assembles (aMARS and pMARS) back to itself; seeds assemble into genomes; pasted warriors
 // split; and a short nano run against the nano benchmark raises the best and mean score.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,8 +9,8 @@ import {Evolution,splitHoldOut,evolvedSource,runNotes,EVOLVER_DEFAULTS} from './
 import {EVOLVER_PRESETS,checkCustom,splitWarriors,suiteFits} from './evolver-presets.mjs';
 import {Evaluator,runMatch,runDuels,scoringMode} from './optimizer-fitness.mjs';
 import {SoupEvolution,soupGenome,soupMutate} from './evolver-soup.mjs';
-import {assemble} from './dist/exmars/fighter-client.mjs';
-import {hillOf} from './exmars.mjs';
+import {assemble} from './dist/amars/fighter-client.mjs';
+import {hillOf} from './amars.mjs';
 import {Engine} from './engine.mjs';
 
 const nano=EVOLVER_PRESETS.find(p=>p.id==='nano').config,tiny=EVOLVER_PRESETS.find(p=>p.id==='tiny').config;
@@ -41,7 +41,7 @@ for(const config of [nano,tiny]){
 assert.equal(MUTATIONS.length,9);
 // Same seed, same genomes.
 {const rules=genomeRules(nano);assert.equal(genomeKey(randomGenome(rng('s'),rules)),genomeKey(randomGenome(rng('s'),rules)));}
-// Rendered Redcode assembles to exactly the genome on exMARS, and is accepted by pMARS.
+// Rendered Redcode assembles to exactly the genome on aMARS, and is accepted by pMARS.
 for(const config of [nano,tiny]){
  const rules=genomeRules(config),r=rng('asm'),hill=hillOf(config);
  for(let i=0;i<60;i++){
@@ -54,7 +54,7 @@ for(const config of [nano,tiny]){
  engine.compile([source],()=>{},null,()=>{});
 }
 // Evolved warriors are named <run>-g<generation>; ;strategy has the basics, plain comments the run's
-// settings and the runs it continues; the comments change nothing in assembly (exMARS and pMARS).
+// settings and the runs it continues; the comments change nothing in assembly (aMARS and pMARS).
 {
  const rules=genomeRules(nano),g=randomGenome(rng('provenance'),rules,5);
  const notes=runNotes({when:'2026-11-08 14:32',release:'abc123',seed:'7',hill:'Nano hill, core 80',length:5,params:{...EVOLVER_DEFAULTS,population:60,elite:4},

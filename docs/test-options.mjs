@@ -17,6 +17,7 @@ const cases=[
  {name:'88',options:{rules88:true,cycles:20},sources:[loop,dead]},
  {name:'nano + distance + P-space',options:{coreSize:80,maxLength:5,distance:5,pspace:5,tasks:80,cycles:800,rounds:4},sources:[loop,dead]},
  {name:'fixed position',options:{fixedSeries:false,fixedPosition:'1234',cycles:20},sources:[loop,dead]},
+ {name:'maximum numeric seed',options:{fixedSeries:false,fixedPosition:'1073741824',rounds:10,cycles:20},sources:[loop,dead]},
  {name:'string seed',options:{fixedSeries:false,fixedPosition:'my-seed',cycles:20},sources:[loop,dead]},
  {name:'permutate',options:{coreSize:80,maxLength:5,distance:5,pspace:5,tasks:80,cycles:40,rounds:30,permutate:true},sources:[loop,dead]},
  {name:'custom sorted score',options:{rounds:4,cycles:30,formula:'10/S+W',sort:true},sources:[loop,dead,loop]},
@@ -44,4 +45,4 @@ assert.throws(()=>nop.compile([red('ldp #0,0'),loop]),/forbids/);
 const old=await Engine.create({rules88:true},{log:()=>{}});
 assert.throws(()=>old.compile([red('nop 0,0'),loop]));
 assert.throws(()=>settings({fixedSeries:true,fixedPosition:'100'}));
-console.log('PASS: all requested native flags; exact native assembly/results output for 12 fixtures; 100000-round configuration; 88 and no-P-space rejection.');
+console.log('PASS: all requested native flags; exact native assembly/results output for 13 fixtures; 100000-round configuration; 88 and no-P-space rejection.');

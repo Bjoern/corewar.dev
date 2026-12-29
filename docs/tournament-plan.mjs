@@ -5,12 +5,12 @@ import {sourceId} from './hill-scores.mjs';
 // pMARS turns a non-numeric -F into an RC5 key, but its rotate macros (ROL/ROR in pos.c) shift
 // by y instead of 32-y, so text keys give clustered placements: often only a few hundred
 // distinct offsets per 1000 rounds, and keys like "k1" and "k2" collide. A numeric -F takes the
-// standard path instead, as in KOTH scripts and exMARS: it is the first round's offset and seeds
+// standard path instead, as in KOTH scripts and aMARS: it is the first round's offset and seeds
 // the Park–Miller generator for the rest. So each text key is hashed to a valid offset.
 export function numericPosition(key,config){
  const c={...defaults,...config},separation=c.distance||c.maxLength,span=c.coreSize-2*separation+1;
- // Never the separation itself: that is RNG seed 0, which exMARS (unlike pMARS) never advances.
- return String(separation+1+parseInt(sourceId(key),36)%(span-1));
+ // Preserve the historical tournament sequence, including the exclusion of the minimum offset.
+ return String(span===1?separation:separation+1+parseInt(sourceId(key),36)%(span-1));
 }
 const pairPosition=(seed,warriors,config)=>numericPosition(`pair:${seed}:${warriors.map(w=>sourceId(w.source)).join(':')}`,config);
 // The suite warriors against each other, each pair once with self fights, as stored in hill

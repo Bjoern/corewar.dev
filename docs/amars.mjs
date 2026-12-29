@@ -1,26 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// exMARS for headless matches of 2 to 36 warriors (Tournaments and Tools). exMARS gives the
-// same results as pMARS round for round (exmars-lock.json; tested in test-exmars.mjs) and is
-// several times faster, and its fighter stays loaded, so a warrior is assembled once per worker.
-// It runs a match only when the result is the same as pMARS's: ICWS '94 or '88 (its assembler
-// enforces pMARS -8's rules, so a warrior that isn't valid '88 falls back to pMARS for the error
-// messages), the default P-space size, a numeric or no placement seed, a score formula in W and S (scored here from exMARS's
-// survivor counts, as pMARS scores them: score-formula.mjs), and a permutation only when it
-// covers every position (exMARS's exact mode, pMARS's -P: one match, so P-space persists between
-// its rounds, and the placement seed orders them as -F does). Everything else, and anything the
-// fighter refuses, runs on pMARS as before.
-import {defaults} from './settings.mjs';
+// Persistent aMARS fighter for headless matches of 2 to 36 warriors.
+// Use pMARS for settings outside the fighter API and for assembly diagnostics.
+import {defaults,validPlacementSeed} from './settings.mjs';
 import {formulaTable,scoreFrom} from './score-formula.mjs';
 
-const LDP=16,STP=17; // exMARS opcode numbers (dist/exmars/README: instruction encoding)
-export const ENGINE_NAMES={exmars:'exMARS',pmars:'pMARS'};
+const LDP=16,STP=17; // aMARS opcode numbers
+export const ENGINE_NAMES={amars:'aMARS',pmars:'pMARS'};
 export const separationOf=c=>c.distance||c.maxLength;
 export const permutationRoundsOf=c=>2*(c.coreSize-2*separationOf(c)+1);
 // pMARS's default P-space: the largest coreSize/i for i = 16 … 1 that divides the core.
 function pmarsPspace(c){if(c.pspace)return c.pspace;for(let i=16;i>0;i--)if(c.coreSize%i===0)return c.coreSize/i;return c.coreSize;}
 
-// Why these settings need pMARS, or null when exMARS gives the same result.
-export function exmarsBlocker(config){
+// Why these settings need pMARS, or null when aMARS gives the same result.
+export function amarsBlocker(config){
  const c={...defaults,...config};
  if(c.warriors<2||c.warriors>36)return 'a single warrior';
  if(!formulaTable(c.formula,c.warriors))return 'a score formula with other registers or an error';
@@ -36,13 +28,11 @@ export function exmarsBlocker(config){
  if(c.permutate&&c.rounds!==permutationRoundsOf(c))return 'a permutation of fewer rounds than positions';
  return null;
 }
-// Why exMARS can't read this placement seed (for settings c), or null.
+// Why aMARS can't read this placement seed (for settings c), or null.
 function positionBlocker(c,position){
  if(position===''||position==null)return null;
- const p=Number(position);
- // Two warriors: the second one's offset. A melee: any seed pMARS takes, up to 2^30.
- const max=c.warriors>2?2**30:c.coreSize-separationOf(c);
- return !/^\d+$/.test(String(position).trim())||p<separationOf(c)||p>max?'a placement seed exMARS does not read':null;
+ return /^\d+$/.test(String(position).trim())&&validPlacementSeed(c,Number(position))
+  ?null:'a placement seed aMARS does not read';
 }
 export const hillOf=c=>({coreSize:c.coreSize,cycles:c.cycles,processes:c.tasks,maxLength:c.maxLength,minDistance:separationOf(c)});
 // The fighter's settings as a short id, to tell when they change.
@@ -51,8 +41,8 @@ const usesPspace=w=>w.pin!==null||w.instructions.some(i=>i[0]===LDP||i[0]===STP)
 
 // One per worker. run() returns pMARS-shaped results, or {fallback: reason} when pMARS must run
 // the match (assembly errors are reported by pMARS, with its messages).
-export class ExmarsRunner{
- constructor({maxWarriors=2000,moduleUrl=new URL('./dist/exmars/fighter-client.mjs',import.meta.url).href}={}){this.maxWarriors=maxWarriors;this.moduleUrl=moduleUrl;this.client=null;this.fighter=null;this.hillKey='';this.loaded=new Map();}
+export class AmarsRunner{
+ constructor({maxWarriors=2000,moduleUrl=new URL('./dist/amars/fighter-client.mjs',import.meta.url).href}={}){this.maxWarriors=maxWarriors;this.moduleUrl=moduleUrl;this.client=null;this.fighter=null;this.hillKey='';this.loaded=new Map();}
  async #load(){this.client??=await import(this.moduleUrl);return this.client;}
  async #fighterFor(hill){
   const key=hillId(hill),{createFighter}=await this.#load();
@@ -73,7 +63,7 @@ export class ExmarsRunner{
  }
  // onAssembled() is called once every warrior is loaded, before the fight.
  async run(config,sources,{onAssembled=()=>{}}={}){
-  const c={...defaults,...config},blocker=exmarsBlocker({...c,warriors:sources.length});
+  const c={...defaults,...config},blocker=amarsBlocker({...c,warriors:sources.length});
   if(blocker)return {fallback:blocker};
   if(sources.length!==c.warriors||sources.some(s=>typeof s!=='string'))return {fallback:'a warrior count other than the settings'};
   if(c.noPspace&&pmarsPspace(c)!==Math.floor(c.coreSize/16)&&sources.some(s=>/PSPACESIZE/i.test(s)))return {fallback:'PSPACESIZE with another P-space size'};
@@ -94,7 +84,7 @@ export class ExmarsRunner{
     histograms=[[r.losses,r.wins,r.ties],[r.wins,r.losses,r.ties]];
    }
    // As the site's pMARS reports: a win is a round survived alone, a tie one survived with others.
-   return {engine:'exmars',completed:c.rounds,warriors:list.map((w,i)=>{const h=histograms[i];
+   return {engine:'amars',completed:c.rounds,warriors:list.map((w,i)=>{const h=histograms[i];
     return {name:w.name,wins:h[1],ties:h.slice(2).reduce((a,b)=>a+b,0),losses:h[0],score:scoreFrom(h,table)};})};
   }catch(error){return this.#failed(error);}
  }
@@ -102,14 +92,14 @@ export class ExmarsRunner{
  #failed(error){
   try{this.fighter?.dispose();}catch{}
   this.fighter=null;this.hillKey='';this.loaded.clear();
-  return {fallback:'exMARS error: '+error.message};
+  return {fallback:'aMARS error: '+error.message};
  }
  // One warrior against each of `others`, one on one, as run() would score each pair, with the
  // settings checked and the fighter set up once for all of them. positions: one placement seed per
  // opponent (else the settings' fixedPosition). Returns one entry per opponent, {wins, ties, losses,
  // engine} or {fallback} for a pair pMARS must run, or one {fallback} when pMARS must run them all.
  async pairs(config,source,others,{positions=null}={}){
-  const c={...defaults,...config,warriors:2,fixedPosition:''},blocker=exmarsBlocker(c);
+  const c={...defaults,...config,warriors:2,fixedPosition:''},blocker=amarsBlocker(c);
   if(blocker)return {fallback:blocker};
   if([source,...others].some(s=>typeof s!=='string'))return {fallback:'a warrior count other than the settings'};
   const otherSize=c.noPspace&&pmarsPspace(c)!==Math.floor(c.coreSize/16);
@@ -130,7 +120,7 @@ export class ExmarsRunner{
     if(c.noPspace&&b.pspace){out[i]={fallback:'P-space on a no-P-space hill'};continue;}
     const position=p?Number(p):0;
     const r=c.permutate?this.fighter.exact(a.handle,b.handle,{position}):this.fighter.fight(a.handle,b.handle,{rounds:c.rounds,position});
-    out[i]={wins:r.wins,ties:r.ties,losses:r.losses,engine:'exmars'};
+    out[i]={wins:r.wins,ties:r.ties,losses:r.losses,engine:'amars'};
    }
    return out;
   }catch(error){return this.#failed(error);}

@@ -5,6 +5,11 @@ export const defaults = Object.freeze({
   koth:false, rules88:false, fixedSeries:false, fixedPosition:'', sort:false,
   permutate:false, assembleOnly:false, noPspace:false, formula:'(W*W-1)/S'
 });
+// Numeric -F values seed the whole match. Only the initial offset wraps.
+export const MAX_PLACEMENT_SEED=2**30;
+export function validPlacementSeed(c,p){
+  return Number.isSafeInteger(p)&&(p===0||(p>=(c.distance||c.maxLength)&&p<=MAX_PLACEMENT_SEED));
+}
 export function settings(input = {}) {
   const result = {...defaults,...input};
   for (const [key,min,max] of [
@@ -19,6 +24,13 @@ export function settings(input = {}) {
   for (const key of ['formula','fixedPosition']) {
     if (typeof result[key] !== 'string' || result[key].length>256 || /[\r\n\0]/.test(result[key]))
       throw new Error(`Invalid ${key}.`);
+  }
+  // Text seeds use pMARS. For random placement omit -F, as pMARS rejects explicit zero.
+  if (/^\d+$/.test(result.fixedPosition.trim())) {
+    const seed=Number(result.fixedPosition);
+    if (!validPlacementSeed(result,seed))
+      throw new Error(`-F must be 0 (random) or ${result.distance||result.maxLength} through ${MAX_PLACEMENT_SEED} inclusive.`);
+    result.fixedPosition=seed?String(seed):'';
   }
   if (!result.formula.trim()) throw new Error('A score formula is required.');
   if (result.fixedPosition && result.fixedSeries) throw new Error('-f and -F are mutually exclusive; turn off fixed series to set a fixed position.');

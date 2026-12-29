@@ -10,15 +10,17 @@ The engine is pMARS AI (<https://github.com/pmars-org/pmars-ai>), which also hol
 committed Wasm runtime, generated demo collection, and corresponding-source archive.
 `docs/engine.mjs` and `docs/settings.mjs` are the app's adapter to that engine.
 
-Headless matches of 2 to 36 warriors in Tournaments and Tools run on exMARS
-(<https://github.com/Bjoern/exMARS>) when it gives the
+Headless matches of 2 to 36 warriors in Tournaments and Tools run on aMARS
+(<https://github.com/Bjoern/aMARS>) when it gives the
 same result as pMARS: ICWS '94 or '88 (`-8`), the default P-space size, a numeric or no placement seed, a
-score formula in W and S (scored from exMARS's survivor counts by `docs/score-formula.mjs`,
+score formula in W and S (scored from aMARS's survivor counts by `docs/score-formula.mjs`,
 a port of pMARS's evaluator), and a permutation only when it covers every position.
-Its fighter stays loaded in each worker, so warriors are assembled once. `exmars-lock.json`
-pins its commit and the hashes of `docs/dist/exmars/`; `docs/exmars.mjs` decides which
-engine runs a match, and both pages say which one ran. `docs/test-exmars.mjs` checks that
-exMARS and pMARS agree. The Battle tab, the debugger and everything else use pMARS.
+Its fighter stays loaded in each worker, so warriors are assembled once. `amars-lock.json`
+pins its commit and the hashes of `docs/dist/amars/`; `docs/amars.mjs` decides which
+engine runs a match, and both pages say which one ran. `docs/test-amars.mjs` checks that
+aMARS and pMARS agree. Numeric placement seeds can range from the minimum separation
+through 1,073,741,824 inclusive for duels, permutations and melee. Zero or an empty
+field selects random placement. Text seeds use pMARS. The Battle tab, the debugger and everything else use pMARS.
 
 No engine checkout, Emscripten, backend, or runtime request to another site is needed.
 
@@ -36,7 +38,7 @@ The editor bundle is committed. To rebuild it after editor changes, run
 ## Warrior evolver
 
 Tools → Warrior evolver (`#tools/evolver`) breeds whole warriors, not just constants.
-`docs/evolver-genome.mjs` holds the genome (exMARS's instruction tuples) and the operators: opcode, modifier,
+`docs/evolver-genome.mjs` holds the genome (aMARS's instruction tuples) and the operators: opcode, modifier,
 mode and field mutations, insert/delete/duplicate/swap, and crossover, all keeping warriors valid for the settings.
 `docs/evolver-run.mjs` runs the search, scored by the constant optimizer's `Evaluator` (3 per win, 1 per tie;
 exact on nano). The population itself is `docs/population.mjs`, shared with the constant optimizer's genetic algorithm:
@@ -62,7 +64,7 @@ Two diversity options are off by default: leaving out new warriors that copy a k
 (`novelty` in `docs/population.mjs`, against the population and an archive of results seen before).
 `node docs/test-evolver.mjs` checks validity, niching, the chain, and that a nano run improves;
 `node docs/test-population.mjs` checks the shared population search on its own.
-`node docs/bench-evaluator.mjs` times the `Evaluator` against exMARS's fighter alone (exact nano scoring, one warrior vs 50).
+`node docs/bench-evaluator.mjs` times the `Evaluator` against aMARS's fighter alone (exact nano scoring, one warrior vs 50).
 
 ## Trials
 

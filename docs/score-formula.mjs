@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// pMARS score formulas, so exMARS results can be scored as pMARS scores them. A port of
+// pMARS score formulas, so aMARS results can be scored as pMARS scores them. A port of
 // pmars-ai src/eval.c (bounded evaluator) and score() in src/cdb.c, with C long as 32 bits, as in
 // the Wasm build corewar.dev ships: integer arithmetic, / and % truncate toward zero, division by
 // zero and overflow are errors. Precedence: * / % > + - > < > <= >= == != > && > ||, all
