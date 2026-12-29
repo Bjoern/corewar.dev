@@ -60,7 +60,7 @@ try {
  await page.locator('#tournamentStart').click();await complete();const bench=await exportRun();assert.match(await status.textContent(),/ · run on aMARS$/);assert.equal(bench.results.length,2);assert.equal(bench.standings.length,1);
  // Restore three entrants and exercise pause at matchup boundaries.
  await page.locator('.include-warrior').nth(1).check();await page.locator('.include-warrior').nth(2).check();
- await page.locator('#mode-round-robin').click();await page.locator('#cycles').fill('10000');await page.locator('#tournamentRounds').fill('100');await page.locator('#tournamentWorkers').fill('1');
+ await page.locator('#mode-round-robin').click();await page.locator('#cycles').fill('10000');await page.locator('#tournamentRounds').fill('1000');await page.locator('#tournamentWorkers').fill('1');
  await page.locator('#tournamentStart').click();await page.locator('#tournamentPause').click();assert(await page.locator('#workerSlider').isDisabled());
  await page.waitForFunction(()=>document.querySelector('#tournamentStatus').textContent.startsWith('Paused'));
  const paused=await exportRun();assert.equal(paused.results.length,1);
