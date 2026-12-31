@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/Bjoern/aMARS",
-  "branch": "master",
-  "commit": "32c63275c1d716daa5d4fd1f8d8fc59d834c0156",
+  "branch": "wasm-duel-queues",
+  "commit": "90f51ee7bbdc803317bb56a48fa97508e5ae4f39",
   "note": "Persistent headless fighter and assembler for Tournaments and Tools. Built with python build.py --wasm using Emscripten 4.0.23. See docs/amars.mjs for pMARS fallback rules.",
   "files": {
-    "docs/dist/amars/amars-source.zip": "5c8ac10652fa70b10cf33cea3bb63a7d79df6dcfc27b02a024160e95a0975795",
-    "docs/dist/amars/amars.wasm": "7ebea5e7aca651ccbafa3b5855424ea7d6285d9b3670c5e1e080b382b3f939d2",
+    "docs/dist/amars/amars-source.zip": "845a901623bad963ef35550a6c8b2ef7605689cf3a05c9b5b3bc92ac82ac53ad",
+    "docs/dist/amars/amars.wasm": "8a613a19f506eaf1a10ed33a8ae7653e1faf42dcf2306f79f7e720312e666702",
     "docs/dist/amars/fighter-client.mjs": "d8e8519b56671159bb81f90895e0b6215273c741b14a91609256ce9ada474b2c"
   }
 }
